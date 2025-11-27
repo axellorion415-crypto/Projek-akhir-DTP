@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Studio - Studio Ghibli Films</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header id="header">
+        <div class="hamburger" onclick="toggleMenu()">
+            <div></div>
+            <div></div>
+            <div></div>
+        </div>
+        <h1>Movie Studio</h1>
+        <div class="search-bar">
+            <input type="text" id="search-input" placeholder="Cari film...">
+        </div>
+        <div class="profile" onclick="toggleProfileMenu()"></div>
+    </header>
+
+    <div class="overlay" id="overlay" onclick="closeMenu()"></div>
+    <div class="side-menu" id="side-menu">
+        <div class="close-btn" onclick="closeMenu()">&times;</div>
+        <ul>
+            <li><a href="#" onclick="navigateTo('home')">Home</a></li>
+            <li><a href="#" onclick="navigateTo('favorite')">Favorite</a></li>
+            <li><a href="#" onclick="navigateTo('watchlist')">Watch List</a></li>
+        </ul>
+    </div>
+
+    <div class="profile-menu" id="profile-menu">
+        <ul>
+            <li><a href="#" onclick="navigateTo('profile')">Lihat Profil</a></li>
+            <li><a href="#" onclick="navigateTo('settings')">Pengaturan</a></li>
+            <li><a href="#" onclick="navigateTo('logout')">Logout</a></li>
+        </ul>
+    </div>
+
+    <div id="loading" class="loading">
+        <div class="spinner"></div>
+        Memuat film...
+    </div>
+    <div id="films-container" class="films-container"></div>
+
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modal-title"></h2>
+            <img id="modal-image" src="" alt="">
+            <p id="modal-description"></p>
+            <p><strong>Tahun Rilis:</strong> <span id="modal-year"></span></p>
+            <p><strong>Direktor:</strong> <span id="modal-director"></span></p>
+        </div>
+    </div>
+
+    <script>
+        const apiUrl = 'https://ghibliapi.vercel.app/films';
+        const filmsContainer = document.getElementById('films-container');
+        const loading = document.getElementById('loading');
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalImage = document.getElementById('modal-image');
+        const modalDescription = document.getElementById('modal-description');
+        const modalYear = document.getElementById('modal-year');
+        const modalDirector = document.getElementById('modal-director');
+        const searchInput = document.getElementById('search-input');
+        const hamburger = document.querySelector('.hamburger');
+        const sideMenu = document.getElementById('side-menu');
+        const overlay = document.getElementById('overlay');
+        const profileMenu = document.getElementById('profile-menu');
+        const header = document.getElementById('header');
+
+        let films = [];
+
+        async function fetchFilms() {
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error('Gagal mengambil data');
+                films = await response.json();
+                displayFilms(films);
+            } catch (error) {
+                console.error(error);
+                filmsContainer.innerHTML = '<p style="color: #ff6347; text-align: center;">Gagal memuat film. Coba lagi nanti.</p>';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function displayFilms(filmList) {
+            filmsContainer.innerHTML = '';
+            filmList.forEach((film, index) => {
+                const card = document.createElement('div');
+                card.className = 'film-card';
+                card.style.animationDelay = `${index * 0.1}s`;
+                card.innerHTML = `
+                    <img src="${film.image}" alt="${film.title}">
+                    <div class="film-card-content">
+                        <h3>${film.title}</h3>
+                        <p>${film.description.substring(0, 100)}...</p>
+                        <button onclick="showModal('${film.title}', '${film.image}', '${film.description}', '${film.release_date}', '${film.director}')">Lihat Detail</button>
+                    </div>
+                `;
+                filmsContainer.appendChild(card);
+            });
+        }
+
+        function showModal(title, image, description, year, director) {
+            modalTitle.textContent = title;
+            modalImage.src = image;
+            modalDescription.textContent = description;
+            modalYear.textContent = year;
+            modalDirector.textContent = director;
+            modal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+
+        function toggleMenu() {
+            hamburger.classList.toggle('active');
+            sideMenu.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        function closeMenu() {
+            hamburger.classList.remove('active');
+            sideMenu.classList.remove('active');
+            overlay.classList.remove('active');
+        }
+        
+        function toggleProfileMenu() {
+            profileMenu.classList.toggle('active');
+            closeMenu();
+        }
+
+        function navigateTo(page) {
+            alert(`Navigasi ke ${page}.`);
+            profileMenu.classList.remove('active');
+        }
+
+        searchInput.addEventListener('input', function() {
+            const query = searchInput.value.toLowerCase();
+            const filteredFilms = films.filter(film => film.title.toLowerCase().includes(query));
+            displayFilms(filteredFilms);
+        });
+
+        window.addEventListener('scroll', function() {
+            if (window.scrollY > 0) {
+                header.classList.add('scrolled');
+            } else {
+                header.classList.remove('scrolled');
+            }
+        });
+        
+        window.onload = fetchFilms;
+    </script>
+</body>
+</html>
